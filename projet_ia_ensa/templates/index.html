@@ -16,7 +16,7 @@
     (numéros bancaires, données de santé, mots de passe, numéros nationaux, etc.).
   </div>
 
-  <form method="POST" action="{{ url_for('index') }}">
+  <form id="questionForm">
     <div class="form-group">
       <label for="question">Votre question ou texte à analyser</label>
       <textarea id="question" name="question" rows="5" required
@@ -24,7 +24,7 @@
                 maxlength="2000">{{ question }}</textarea>
       <small class="form-hint">Maximum 2000 caractères. N'incluez aucune donnée personnelle sensible.</small>
     </div>
-    <button type="submit" class="btn btn-primary">Envoyer la demande ➤</button>
+    <button type="submit" class="btn btn-primary" id="submitBtn">Envoyer la demande ➤</button>
   </form>
 </div>
 
@@ -38,24 +38,33 @@
 </div>
 {% endif %}
 
-<!-- Réponse générée -->
-{% if reponse %}
-<div class="card card-success">
-  <h3>✅ Réponse générée</h3>
-  <div class="question-recap">
-    <strong>Votre question :</strong> {{ question }}
+<!-- Zone de réponse streaming -->
+<div id="reponseContainer" style="display:none;">
+  <div class="card card-success">
+    <h3>✅ Réponse générée</h3>
+    <div class="question-recap" id="questionRecap"></div>
+    <div class="reponse-content">
+      <strong>Réponse IA :</strong>
+      <p id="reponseText"></p>
+      <span id="cursor" class="typing-cursor">▋</span>
+    </div>
+    <div class="warning-ia">
+      ⚠️ <em>Cette réponse est générée automatiquement et peut contenir des inexactitudes.
+      Toute décision importante doit être validée par un humain compétent.</em>
+    </div>
+    <a href="{{ url_for('history') }}" class="btn btn-secondary" id="historyLink" style="display:none; margin-top:10px;">
+      Voir mon historique
+    </a>
   </div>
-  <div class="reponse-content">
-    <strong>Réponse IA :</strong>
-    <p>{{ reponse }}</p>
-  </div>
-  <div class="warning-ia">
-    ⚠️ <em>Cette réponse est générée automatiquement et peut contenir des inexactitudes.
-    Toute décision importante doit être validée par un humain compétent.</em>
-  </div>
-  <a href="{{ url_for('history') }}" class="btn btn-secondary">Voir mon historique</a>
 </div>
-{% endif %}
+
+<!-- Erreur IA -->
+<div id="erreurContainer" style="display:none;">
+  <div class="card card-danger">
+    <h3>❌ Erreur</h3>
+    <p id="erreurText"></p>
+  </div>
+</div>
 
 <!-- Liens rapides -->
 <div class="quick-links">
@@ -75,4 +84,79 @@
     <small>Gérer mes données personnelles</small>
   </a>
 </div>
+
+<script>
+document.getElementById('questionForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+
+  const question = document.getElementById('question').value.trim();
+  if (!question) return;
+
+  const submitBtn = document.getElementById('submitBtn');
+  const reponseContainer = document.getElementById('reponseContainer');
+  const erreurContainer  = document.getElementById('erreurContainer');
+  const reponseText      = document.getElementById('reponseText');
+  const questionRecap    = document.getElementById('questionRecap');
+  const cursor           = document.getElementById('cursor');
+  const historyLink      = document.getElementById('historyLink');
+
+  // Reset UI
+  submitBtn.disabled = true;
+  submitBtn.textContent = '⏳ Génération en cours...';
+  reponseContainer.style.display = 'none';
+  erreurContainer.style.display  = 'none';
+  reponseText.textContent = '';
+  cursor.style.display = 'inline';
+  historyLink.style.display = 'none';
+
+  const formData = new FormData();
+  formData.append('question', question);
+
+  try {
+    const response = await fetch('/stream', { method: 'POST', body: formData });
+    const reader   = response.body.getReader();
+    const decoder  = new TextDecoder();
+
+    questionRecap.innerHTML = '<strong>Votre question :</strong> ' + question;
+    reponseContainer.style.display = 'block';
+
+    let buffer = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop();
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const data = line.slice(6).trim();
+        if (data === '[DONE]') {
+          cursor.style.display = 'none';
+          historyLink.style.display = 'inline-block';
+          break;
+        }
+        try {
+          const parsed = JSON.parse(data);
+          if (parsed.token) {
+            reponseText.textContent += parsed.token;
+          } else if (parsed.error) {
+            reponseContainer.style.display = 'none';
+            document.getElementById('erreurText').textContent = parsed.error;
+            erreurContainer.style.display = 'block';
+          }
+        } catch (_) {}
+      }
+    }
+  } catch (err) {
+    document.getElementById('erreurText').textContent = 'Erreur de connexion : ' + err.message;
+    erreurContainer.style.display = 'block';
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = 'Envoyer la demande ➤';
+    cursor.style.display = 'none';
+  }
+});
+</script>
 {% endblock %}

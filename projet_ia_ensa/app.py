@@ -5,14 +5,18 @@ Projet EDN · ENSA Beni Mellal · Pr. TOUIL 2024-2025
 
 import os
 import datetime
-import random
+import json
 from functools import wraps
+from dotenv import load_dotenv
+
+load_dotenv()
 
 from flask import (
     Flask, render_template, request, redirect,
-    url_for, session, flash
+    url_for, session, flash, Response, stream_with_context
 )
 from werkzeug.security import generate_password_hash, check_password_hash
+from openai import OpenAI
 
 from models import init_db, get_db
 from compliance import verifier_conformite
@@ -22,32 +26,18 @@ app = Flask(__name__)
 app.secret_key = os.environ.get('SECRET_KEY', 'edn-ensa-beni-mellal-2024-secret')
 
 # ---------------------------------------------------------------------------
-# Réponses simulées (logique simple — sans LLM externe)
+# Client OpenAI
 # ---------------------------------------------------------------------------
 
-REPONSES_SIMPLES = [
-    "Votre demande a bien été reçue. Après analyse, voici une réponse synthétique : {question}. "
-    "Notez que ce système est un prototype pédagogique — toute décision importante doit être validée par un humain.",
+client = OpenAI(api_key=os.environ.get('OPENAI_API_KEY', ''))
 
-    "Analyse effectuée. Résumé : votre question porte sur « {question} ». "
-    "Ce système IA propose des éléments de réponse à titre indicatif uniquement.",
-
-    "Traitement de votre demande : {question}. "
-    "Résultat généré automatiquement — une supervision humaine est recommandée avant toute utilisation critique.",
-]
-
-COMPLEMENTS = [
-    " Des recherches complémentaires sont conseillées.",
-    " Consultez un expert pour une validation approfondie.",
-    " Ce résultat est fourni à titre d'orientation pédagogique.",
-]
-
-
-def generer_reponse(question: str) -> str:
-    """Génère une réponse simulée (prototype sans IA externe)."""
-    template = random.choice(REPONSES_SIMPLES)
-    complement = random.choice(COMPLEMENTS)
-    return template.format(question=question[:120]) + complement
+SYSTEM_PROMPT = (
+    "Tu es un assistant pédagogique interne de l'ENSA de Béni Mellal. "
+    "Tu aides les étudiants et le personnel à répondre à leurs questions académiques. "
+    "Tes réponses sont claires, concises et adaptées à un contexte universitaire. "
+    "Tu rappelles systématiquement que toute décision importante doit être validée par un humain. "
+    "Tu refuses de traiter des données personnelles sensibles (bancaires, médicales, identité nationale)."
+)
 
 
 # ---------------------------------------------------------------------------
@@ -157,13 +147,11 @@ def logout():
 @app.route('/index', methods=['GET', 'POST'])
 @login_required
 def index():
-    reponse = None
-    question = ''
     erreur_conformite = None
+    question = ''
 
     if request.method == 'POST':
         question = request.form.get('question', '').strip()
-
         if not question:
             flash("Veuillez saisir une question.", "warning")
         else:
@@ -171,19 +159,65 @@ def index():
             if not conforme:
                 erreur_conformite = message
                 journaliser(session['user_id'], 'CONFORMITE_BLOQUEE', message)
-            else:
-                reponse = generer_reponse(question)
+
+    return render_template('index.html', question=question,
+                           erreur_conformite=erreur_conformite)
+
+
+@app.route('/stream', methods=['POST'])
+@login_required
+def stream():
+    """Endpoint SSE — envoie la réponse GPT en streaming token par token."""
+    question = request.form.get('question', '').strip()
+
+    if not question:
+        return Response("data: [DONE]\n\n", mimetype='text/event-stream')
+
+    conforme, message = verifier_conformite(question)
+    if not conforme:
+        return Response(
+            f"data: {json.dumps({'error': message})}\n\ndata: [DONE]\n\n",
+            mimetype='text/event-stream'
+        )
+
+    def generate():
+        full_response = []
+        try:
+            stream_response = client.chat.completions.create(
+                model="gpt-3.5-turbo",
+                messages=[
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "user", "content": question}
+                ],
+                stream=True,
+                max_tokens=800,
+                temperature=0.7,
+            )
+            for chunk in stream_response:
+                delta = chunk.choices[0].delta
+                if delta.content:
+                    full_response.append(delta.content)
+                    yield f"data: {json.dumps({'token': delta.content})}\n\n"
+
+        except Exception as e:
+            yield f"data: {json.dumps({'error': str(e)})}\n\n"
+        finally:
+            # Sauvegarder la réponse complète en base
+            if full_response:
+                reponse_complete = ''.join(full_response)
                 db = get_db()
                 db.execute(
                     'INSERT INTO requests (user_id, question, response, timestamp) VALUES (?, ?, ?, ?)',
-                    (session['user_id'], question, reponse, datetime.datetime.now().isoformat())
+                    (session['user_id'], question, reponse_complete,
+                     datetime.datetime.now().isoformat())
                 )
                 db.commit()
                 db.close()
-                journaliser(session['user_id'], 'REQUETE', f"Question soumise ({len(question)} car.)")
+                journaliser(session['user_id'], 'REQUETE',
+                            f"Question soumise ({len(question)} car.)")
+            yield "data: [DONE]\n\n"
 
-    return render_template('index.html', reponse=reponse, question=question,
-                           erreur_conformite=erreur_conformite)
+    return Response(stream_with_context(generate()), mimetype='text/event-stream')
 
 
 @app.route('/history')
@@ -206,7 +240,8 @@ def delete_history():
     db.execute('DELETE FROM requests WHERE user_id = ?', (session['user_id'],))
     db.commit()
     db.close()
-    journaliser(session['user_id'], 'SUPPRESSION_HISTORIQUE', "Historique supprimé par l'utilisateur")
+    journaliser(session['user_id'], 'SUPPRESSION_HISTORIQUE',
+                "Historique supprimé par l'utilisateur")
     flash("Votre historique a été supprimé (droit à l'effacement RGPD).", "success")
     return redirect(url_for('history'))
 
@@ -249,4 +284,4 @@ def profile():
 
 if __name__ == '__main__':
     init_db()
-    app.run(debug=True, host='127.0.0.1', port=5000)
+    app.run(debug=True, host='127.0.0.1', port=5001)

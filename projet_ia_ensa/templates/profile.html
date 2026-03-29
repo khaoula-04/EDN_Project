@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Mon Compte — Système IA ENSA{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>👤 Mon Compte</h1>
+  <p>Gérez vos données personnelles conformément à vos droits RGPD.</p>
+</div>
+
+<!-- Informations personnelles -->
+<div class="card">
+  <h2>Mes informations personnelles</h2>
+  <table class="data-table">
+    <tr><th>Nom d'utilisateur</th><td>{{ user['username'] }}</td></tr>
+    <tr><th>Email</th><td>{{ user['email'] }}</td></tr>
+    <tr><th>Compte créé le</th><td>{{ user['created_at'][:10] }}</td></tr>
+    <tr><th>Nombre de requêtes</th><td>{{ nb_requetes }}</td></tr>
+  </table>
+</div>
+
+<!-- Droits RGPD -->
+<div class="card">
+  <h2>⚖️ Vos droits RGPD</h2>
+  <div class="rights-grid">
+
+    <div class="right-item">
+      <h4>📖 Droit d'accès (Art. 15)</h4>
+      <p>Consultez l'ensemble de vos requêtes et données.</p>
+      <a href="{{ url_for('history') }}" class="btn btn-secondary btn-sm">Voir mon historique</a>
+    </div>
+
+    <div class="right-item">
+      <h4>✏️ Droit de rectification (Art. 16)</h4>
+      <p>Pour modifier vos données personnelles, contactez l'administrateur.</p>
+      <a href="mailto:dpo@ensa.ac.ma" class="btn btn-secondary btn-sm">Contacter le DPO</a>
+    </div>
+
+    <div class="right-item">
+      <h4>🗑️ Droit à l'effacement (Art. 17)</h4>
+      <p>Supprimez votre historique de requêtes.</p>
+      <form method="POST" action="{{ url_for('delete_history') }}"
+            onsubmit="return confirm('Supprimer tout votre historique ?')">
+        <button type="submit" class="btn btn-warning btn-sm">Supprimer l'historique</button>
+      </form>
+    </div>
+
+    <div class="right-item">
+      <h4>🚫 Droit d'opposition (Art. 21)</h4>
+      <p>Vous pouvez vous opposer à certains traitements.</p>
+      <a href="mailto:dpo@ensa.ac.ma" class="btn btn-secondary btn-sm">Exercer ce droit</a>
+    </div>
+
+    <div class="right-item">
+      <h4>🤖 Décision automatisée (Art. 22)</h4>
+      <p>Toute décision importante est soumise à validation humaine obligatoire.</p>
+      <span class="badge badge-green">✅ Garanti par le système</span>
+    </div>
+
+    <div class="right-item">
+      <h4>📋 Droit à l'information (Art. 13)</h4>
+      <p>Consultez la politique complète d'utilisation du système.</p>
+      <a href="{{ url_for('policy') }}" class="btn btn-secondary btn-sm">Voir la politique</a>
+    </div>
+
+  </div>
+</div>
+
+<!-- Suppression du compte -->
+<div class="card card-danger">
+  <h2>⚠️ Supprimer mon compte</h2>
+  <p>Cette action supprimera définitivement votre compte et toutes vos données (historique inclus).
+     Cette opération est <strong>irréversible</strong>.</p>
+  <form method="POST" action="{{ url_for('delete_account') }}"
+        onsubmit="return confirm('ATTENTION : Supprimer définitivement votre compte et toutes vos données ? Cette action est irréversible.')">
+    <button type="submit" class="btn btn-danger">Supprimer définitivement mon compte</button>
+  </form>
+</div>
+{% endblock %}

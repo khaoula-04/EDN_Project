@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Accueil — Système IA ENSA{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>🤖 Assistant IA ENSA Beni Mellal</h1>
+  <p>Posez une question ou soumettez un texte à analyser. Ce système est réservé à un usage pédagogique interne.</p>
+</div>
+
+<!-- Formulaire de requête -->
+<div class="card">
+  <h2>Soumettre une demande</h2>
+
+  <div class="info-box">
+    ℹ️ <strong>Règle de conformité :</strong> Ne saisissez pas de données personnelles sensibles
+    (numéros bancaires, données de santé, mots de passe, numéros nationaux, etc.).
+  </div>
+
+  <form method="POST" action="{{ url_for('index') }}">
+    <div class="form-group">
+      <label for="question">Votre question ou texte à analyser</label>
+      <textarea id="question" name="question" rows="5" required
+                placeholder="Ex : Expliquez le principe de minimisation des données dans le RGPD..."
+                maxlength="2000">{{ question }}</textarea>
+      <small class="form-hint">Maximum 2000 caractères. N'incluez aucune donnée personnelle sensible.</small>
+    </div>
+    <button type="submit" class="btn btn-primary">Envoyer la demande ➤</button>
+  </form>
+</div>
+
+<!-- Blocage de conformité -->
+{% if erreur_conformite %}
+<div class="card card-danger">
+  <h3>🚫 Requête bloquée — Données sensibles détectées</h3>
+  <p>{{ erreur_conformite }}</p>
+  <p><strong>Action requise :</strong> Reformulez votre demande sans inclure de données personnelles sensibles.
+     Consultez la <a href="{{ url_for('policy') }}">politique d'utilisation</a> pour plus d'informations.</p>
+</div>
+{% endif %}
+
+<!-- Réponse générée -->
+{% if reponse %}
+<div class="card card-success">
+  <h3>✅ Réponse générée</h3>
+  <div class="question-recap">
+    <strong>Votre question :</strong> {{ question }}
+  </div>
+  <div class="reponse-content">
+    <strong>Réponse IA :</strong>
+    <p>{{ reponse }}</p>
+  </div>
+  <div class="warning-ia">
+    ⚠️ <em>Cette réponse est générée automatiquement et peut contenir des inexactitudes.
+    Toute décision importante doit être validée par un humain compétent.</em>
+  </div>
+  <a href="{{ url_for('history') }}" class="btn btn-secondary">Voir mon historique</a>
+</div>
+{% endif %}
+
+<!-- Liens rapides -->
+<div class="quick-links">
+  <a href="{{ url_for('history') }}" class="quick-link-card">
+    <span>📋</span>
+    <strong>Mon historique</strong>
+    <small>Consulter mes requêtes passées</small>
+  </a>
+  <a href="{{ url_for('policy') }}" class="quick-link-card">
+    <span>📜</span>
+    <strong>Politique d'utilisation</strong>
+    <small>Règles, droits et limites</small>
+  </a>
+  <a href="{{ url_for('profile') }}" class="quick-link-card">
+    <span>👤</span>
+    <strong>Mon compte</strong>
+    <small>Gérer mes données personnelles</small>
+  </a>
+</div>
+{% endblock %}

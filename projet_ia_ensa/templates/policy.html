@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Politique d'utilisation — Système IA ENSA{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>📜 Politique d'Utilisation du Système IA</h1>
+  <p>Document accessible depuis toutes les pages — conformément au RGPD Art. 13–14.</p>
+</div>
+
+<div class="card">
+  <h2>1. Présentation du système</h2>
+  <p>Ce système est un <strong>prototype pédagogique</strong> développé dans le cadre du module
+     <em>Éthique et Droit du Numérique</em> à l'ENSA de Béni Mellal (Université Sultan Moulay Slimane).
+     Il permet aux utilisateurs internes (étudiants et personnel) de soumettre des demandes textuelles
+     et d'obtenir des réponses générées automatiquement à titre d'assistance.</p>
+</div>
+
+<div class="card">
+  <h2>2. Responsable de traitement</h2>
+  <table class="data-table">
+    <tr><th>Organisation</th><td>ENSA de Béni Mellal — Université Sultan Moulay Slimane</td></tr>
+    <tr><th>Adresse</th><td>Béni Mellal, Maroc</td></tr>
+    <tr><th>DPO (contact)</th><td><a href="mailto:dpo@ensa.ac.ma">dpo@ensa.ac.ma</a></td></tr>
+    <tr><th>Base légale</th><td>Mission de service public (Art. 6.1.e RGPD) et consentement (Art. 6.1.a)</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h2>3. Données collectées et finalités</h2>
+  <table class="data-table">
+    <tr><th>Données</th><th>Finalité</th><th>Durée de conservation</th></tr>
+    <tr><td>Nom d'utilisateur, email</td><td>Authentification et gestion du compte</td><td>Jusqu'à suppression du compte</td></tr>
+    <tr><td>Mot de passe (haché)</td><td>Sécurité de l'authentification</td><td>Jusqu'à suppression du compte</td></tr>
+    <tr><td>Historique des requêtes</td><td>Affichage de l'historique personnel</td><td>Jusqu'à suppression par l'utilisateur</td></tr>
+    <tr><td>Journaux d'actions</td><td>Traçabilité, sécurité, supervision</td><td>6 mois glissants</td></tr>
+  </table>
+  <p class="info-note">⚡ Principe de minimisation (RGPD Art. 5.1.c) : seules les données strictement nécessaires sont collectées.</p>
+</div>
+
+<div class="card">
+  <h2>4. Ce que le système ne peut PAS faire</h2>
+  <ul class="list-warning">
+    <li>🚫 Traiter des données personnelles sensibles (santé, finances, identité nationale)</li>
+    <li>🚫 Rendre des décisions légales, médicales ou financières définitives</li>
+    <li>🚫 Être utilisé à des fins commerciales ou en dehors du contexte pédagogique ENSA</li>
+    <li>🚫 Garantir l'exactitude absolue de ses réponses (risque d'hallucinations IA)</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>5. Vos droits RGPD (Art. 15 à 22)</h2>
+  <ul class="list-rights">
+    <li>✅ <strong>Droit à l'information</strong> — via cette page et le bandeau de transparence</li>
+    <li>✅ <strong>Droit d'accès</strong> — consultation de l'historique dans « Mon compte »</li>
+    <li>✅ <strong>Droit de rectification</strong> — contactez le DPO</li>
+    <li>✅ <strong>Droit d'opposition</strong> — contactez le DPO</li>
+    <li>✅ <strong>Droit à l'effacement</strong> — suppression de l'historique et du compte disponibles</li>
+    <li>✅ <strong>Droit anti-décision automatisée</strong> — validation humaine obligatoire pour toute décision impactante</li>
+  </ul>
+  <p>Pour exercer vos droits : <a href="mailto:dpo@ensa.ac.ma">dpo@ensa.ac.ma</a> — Délai de réponse : 72h maximum.</p>
+</div>
+
+<div class="card">
+  <h2>6. Sécurité des données</h2>
+  <ul>
+    <li>🔐 Mots de passe hachés avec <code>werkzeug.security</code> (PBKDF2-SHA256)</li>
+    <li>📝 Journalisation horodatée de toutes les actions (traçabilité)</li>
+    <li>🔒 Isolation des données par utilisateur (accès à ses propres données uniquement)</li>
+    <li>🚫 Aucune donnée sensible stockée en base de données</li>
+    <li>🛡️ Protection contre les injections SQL via requêtes paramétrées</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>7. Supervision humaine (AI Act Art. 14)</h2>
+  <p>Conformément au règlement européen sur l'IA, ce système intègre des mécanismes de supervision humaine :</p>
+  <ul>
+    <li>⚠️ Avertissement systématique sur les limites des réponses IA</li>
+    <li>👤 Validation humaine obligatoire avant toute décision importante</li>
+    <li>📋 Traçabilité complète de toutes les interactions</li>
+    <li>📊 Audit périodique des outputs pour détecter dérives et biais</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>8. Transfert de données hors UE</h2>
+  <p>Ce système est hébergé localement. <strong>Aucun transfert de données hors UE</strong> n'est effectué.
+     Les données restent sur les serveurs de l'ENSA de Béni Mellal.</p>
+</div>
+
+<div class="card">
+  <h2>9. Contact et réclamations</h2>
+  <p>DPO — Délégué à la Protection des Données : <a href="mailto:dpo@ensa.ac.ma">dpo@ensa.ac.ma</a></p>
+  <p>Toute réclamation peut également être adressée à l'autorité de contrôle compétente.</p>
+  <p><em>Dernière mise à jour : Janvier 2025</em></p>
+</div>
+
+{% endblock %}

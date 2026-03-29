@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Mon Historique — Système IA ENSA{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>📋 Mon Historique de Requêtes</h1>
+  <p>Conformément au RGPD Art. 15 (droit d'accès), vous pouvez consulter toutes vos interactions avec le système.</p>
+</div>
+
+<div class="card">
+  <div class="history-header">
+    <h2>Vos demandes enregistrées ({{ requetes|length }})</h2>
+
+    {% if requetes %}
+    <form method="POST" action="{{ url_for('delete_history') }}"
+          onsubmit="return confirm('Supprimer tout votre historique ? Cette action est irréversible.')">
+      <button type="submit" class="btn btn-danger">
+        🗑️ Supprimer mon historique (RGPD Art. 17)
+      </button>
+    </form>
+    {% endif %}
+  </div>
+
+  {% if requetes %}
+    <div class="history-list">
+      {% for req in requetes %}
+      <div class="history-item">
+        <div class="history-meta">
+          <span class="history-date">📅 {{ req['timestamp'][:16]|replace('T', ' à ') }}</span>
+          <span class="history-id">#{{ req['id'] }}</span>
+        </div>
+        <div class="history-question">
+          <strong>Question :</strong>
+          <p>{{ req['question'] }}</p>
+        </div>
+        <div class="history-response">
+          <strong>Réponse IA :</strong>
+          <p>{{ req['response'] }}</p>
+        </div>
+        <div class="warning-ia">
+          ⚠️ <em>Réponse générée automatiquement — validation humaine recommandée.</em>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+  {% else %}
+    <div class="empty-state">
+      <p>📭 Aucune requête enregistrée pour le moment.</p>
+      <a href="{{ url_for('index') }}" class="btn btn-primary">Soumettre ma première demande</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

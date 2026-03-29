@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Système IA ENSA{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+
+  <!-- Bandeau de transparence RGPD -->
+  <div class="bandeau-transparence">
+    ⚠️ Ce système utilise une IA. Les réponses peuvent contenir des erreurs.
+    Toute décision importante doit être validée par un humain.
+    <a href="{{ url_for('policy') }}">Politique d'utilisation</a>
+  </div>
+
+  <!-- Barre de navigation -->
+  <nav class="navbar">
+    <div class="nav-brand">
+      <span class="nav-logo">🤖</span>
+      <strong>SystèmeIA ENSA</strong>
+    </div>
+    <ul class="nav-links">
+      {% if session.get('user_id') %}
+        <li><a href="{{ url_for('index') }}" {% if request.endpoint == 'index' %}class="active"{% endif %}>Accueil</a></li>
+        <li><a href="{{ url_for('history') }}" {% if request.endpoint == 'history' %}class="active"{% endif %}>Historique</a></li>
+        <li><a href="{{ url_for('profile') }}" {% if request.endpoint == 'profile' %}class="active"{% endif %}>Mon compte</a></li>
+        <li><a href="{{ url_for('policy') }}" {% if request.endpoint == 'policy' %}class="active"{% endif %}>Politique</a></li>
+        <li><a href="{{ url_for('logout') }}" class="btn-logout">Déconnexion</a></li>
+      {% else %}
+        <li><a href="{{ url_for('login') }}">Connexion</a></li>
+        <li><a href="{{ url_for('register') }}">Inscription</a></li>
+        <li><a href="{{ url_for('policy') }}">Politique</a></li>
+      {% endif %}
+    </ul>
+  </nav>
+
+  <!-- Messages flash -->
+  <div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </div>
+
+  <footer class="footer">
+    <p>Projet EDN · ENSA Beni Mellal · Pr. TOUIL 2024–2025 &nbsp;|&nbsp;
+      <a href="{{ url_for('policy') }}">Politique d'utilisation</a>
+    </p>
+  </footer>
+
+</body>
+</html>

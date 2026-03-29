@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Connexion — Système IA ENSA{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <h2>🔐 Connexion</h2>
+    <p class="auth-subtitle">Accès réservé aux étudiants et au personnel ENSA Beni Mellal.</p>
+
+    <form method="POST" action="{{ url_for('login') }}">
+      <div class="form-group">
+        <label for="username">Nom d'utilisateur</label>
+        <input type="text" id="username" name="username" required autocomplete="username"
+               placeholder="Votre identifiant" />
+      </div>
+      <div class="form-group">
+        <label for="password">Mot de passe</label>
+        <input type="password" id="password" name="password" required autocomplete="current-password"
+               placeholder="••••••••" />
+      </div>
+      <button type="submit" class="btn btn-primary btn-full">Se connecter</button>
+    </form>
+
+    <p class="auth-link">Pas encore de compte ? <a href="{{ url_for('register') }}">Créer un compte</a></p>
+    <p class="auth-link"><a href="{{ url_for('policy') }}">Consulter la politique d'utilisation</a></p>
+  </div>
+</div>
+{% endblock %}
